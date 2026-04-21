@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Golf Caddy AI</title>
+  <style>
+    :root {
+      --green: #2d6a4f;
+      --light-green: #40916c;
+      --dark-green: #1b4332;
+      --gold: #d4ac0d;
+      --cream: #f8f4e3;
+      --white: #ffffff;
+      --gray: #6c757d;
+      --light-gray: #f0f0f0;
+      --shadow: 0 4px 24px rgba(0,0,0,0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #40916c 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header .icon { font-size: 48px; margin-bottom: 8px; }
+
+    header h1 {
+      font-size: 2.4rem;
+      color: var(--cream);
+      letter-spacing: 2px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    header p {
+      color: #b7e4c7;
+      font-size: 1rem;
+      margin-top: 6px;
+      font-style: italic;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 32px;
+      width: 100%;
+      max-width: 560px;
+      margin-bottom: 24px;
+    }
+
+    .card h2 {
+      color: var(--dark-green);
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Yardage Tool ── */
+    .yardage-input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .yardage-input-row input {
+      flex: 1;
+      padding: 14px 18px;
+      border: 2px solid #d0e8d8;
+      border-radius: 12px;
+      font-size: 1.5rem;
+      font-family: 'Georgia', serif;
+      color: var(--dark-green);
+      outline: none;
+      transition: border-color 0.2s;
+      text-align: center;
+    }
+
+    .yardage-input-row input:focus { border-color: var(--light-green); }
+
+    .yardage-input-row input::placeholder { color: #b0c4b8; font-size: 1.1rem; }
+
+    .btn-primary {
+      background: var(--green);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-family: 'Georgia', serif;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover { background: var(--dark-green); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .result-box {
+      display: none;
+      margin-top: 24px;
+      background: var(--cream);
+      border-radius: 14px;
+      padding: 24px;
+      border-left: 5px solid var(--gold);
+    }
+
+    .result-box.visible { display: block; }
+
+    .result-club {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--dark-green);
+    }
+
+    .result-range {
+      color: var(--gray);
+      font-size: 0.9rem;
+      margin-top: 4px;
+      font-style: italic;
+    }
+
+    .result-tip {
+      margin-top: 14px;
+      font-size: 0.95rem;
+      color: #444;
+      line-height: 1.6;
+      padding-top: 14px;
+      border-top: 1px solid #e0d8c0;
+    }
+
+    /* ── Club Chart ── */
+    .club-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .club-table th {
+      background: var(--green);
+      color: white;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: normal;
+    }
+
+    .club-table th:first-child { border-radius: 8px 0 0 0; }
+    .club-table th:last-child { border-radius: 0 8px 0 0; }
+
+    .club-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #eee;
+      color: #333;
+    }
+
+    .club-table tr:last-child td { border-bottom: none; }
+    .club-table tr:nth-child(even) td { background: #f7fbf9; }
+    .club-table tr:hover td { background: #e8f5ee; }
+
+    .badge {
+      display: inline-block;
+      background: #d4edda;
+      color: var(--dark-green);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* ── AI Chat ── */
+    .chat-messages {
+      height: 280px;
+      overflow-y: auto;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #fafafa;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--green);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--cream);
+      color: #333;
+      border-bottom-left-radius: 4px;
+      border-left: 3px solid var(--gold);
+    }
+
+    .msg.ai .label {
+      font-size: 0.75rem;
+      color: var(--gray);
+      margin-bottom: 4px;
+      font-style: italic;
+    }
+
+    .msg.typing { opacity: 0.6; font-style: italic; }
+
+    .chat-input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #d0e8d8;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      font-family: 'Georgia', serif;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .chat-input-row input:focus { border-color: var(--light-green); }
+
+    .chat-suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .suggestion-chip {
+      background: #e8f5ee;
+      border: 1px solid #b7e4c7;
+      color: var(--dark-green);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: 'Georgia', serif;
+      transition: background 0.15s;
+    }
+
+    .suggestion-chip:hover { background: #b7e4c7; }
+
+    footer {
+      color: #b7e4c7;
+      font-size: 0.8rem;
+      text-align: center;
+      margin-top: 8px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="icon">⛳</div>
+    <h1>Golf Caddy AI</h1>
+    <p>Your personal caddy — powered by AI</p>
+  </header>
+
+  <!-- Yardage Tool -->
+  <div class="card">
+    <h2>🏌️ Club Recommender</h2>
+    <div class="yardage-input-row">
+      <input type="number" id="yardage" placeholder="Enter yards..." min="1" max="400" />
+      <button class="btn-primary" onclick="recommendClub()">Get Club</button>
+    </div>
+    <div class="result-box" id="result">
+      <div class="result-club" id="result-club"></div>
+      <div class="result-range" id="result-range"></div>
+      <div class="result-tip" id="result-tip"></div>
+    </div>
+  </div>
+
+  <!-- Club Reference Chart -->
+  <div class="card">
+    <h2>📋 Club Distance Chart</h2>
+    <table class="club-table">
+      <thead>
+        <tr>
+          <th>Club</th>
+          <th>Avg Distance</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody id="club-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- AI Chat -->
+  <div class="card">
+    <h2>🤖 Ask Your AI Caddy</h2>
+    <div class="chat-suggestions">
+      <span class="suggestion-chip" onclick="sendSuggestion(this)">135 yards, into the wind</span>
+      <span class="suggestion-chip" onclick="sendSuggestion(this)">170 yards uphill</span>
+      <span class="suggestion-chip" onclick="sendSuggestion(this)">What club for a 90 yard chip?</span>
+      <span class="suggestion-chip" onclick="sendSuggestion(this)">Sand trap 50 yards out</span>
+    </div>
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg ai">
+        <div class="label">Caddy</div>
+        What are we working with today? Give me the yardage and I'll have a club in your hand.
+      </div>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Ask your caddy anything..." onkeydown="if(event.key==='Enter') sendMessage()" />
+      <button class="btn-primary" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <footer>Yardages based on average amateur distances · AI advice is a guide, not gospel</footer>
+
+  <script>
+    const CLUBS = [
+      { name: 'Driver',         min: 200, max: 310, type: 'Wood',   tip: 'Tee it high and let it fly. Focus on a smooth tempo, not power.' },
+      { name: '3-Wood',         min: 180, max: 240, type: 'Wood',   tip: 'Great off the fairway. Sweep it — don\'t try to lift it.' },
+      { name: '5-Wood',         min: 165, max: 215, type: 'Wood',   tip: 'Versatile club. Works well from light rough too.' },
+      { name: '3-Iron',         min: 155, max: 205, type: 'Iron',   tip: 'A challenging club. Keep the ball position slightly forward of center.' },
+      { name: '4-Iron',         min: 145, max: 195, type: 'Iron',   tip: 'Ball position just ahead of center. Steady tempo wins here.' },
+      { name: '5-Iron',         min: 135, max: 185, type: 'Iron',   tip: 'Reliable distance iron. Strike down through the ball.' },
+      { name: '6-Iron',         min: 125, max: 170, type: 'Iron',   tip: 'Mid-iron. Focus on solid contact over distance.' },
+      { name: '7-Iron',         min: 115, max: 160, type: 'Iron',   tip: 'Most players\' most consistent iron. Trust your swing.' },
+      { name: '8-Iron',         min: 100, max: 145, type: 'Iron',   tip: 'Approach club. Aim for the pin with confidence.' },
+      { name: '9-Iron',         min: 85,  max: 130, type: 'Iron',   tip: 'Scoring club territory. Commit to the shot.' },
+      { name: 'Pitching Wedge', min: 70,  max: 115, type: 'Wedge',  tip: 'Control is everything here. Take a full, smooth swing.' },
+      { name: 'Gap Wedge',      min: 55,  max: 95,  type: 'Wedge',  tip: 'Fills the gap between PW and SW. Great for approach shots.' },
+      { name: 'Sand Wedge',     min: 40,  max: 75,  type: 'Wedge',  tip: 'Good for bunkers and soft lies. Open the face slightly.' },
+      { name: 'Lob Wedge',      min: 20,  max: 55,  type: 'Wedge',  tip: 'High, soft landing. Use for tight pin positions or over hazards.' },
+    ];
+
+    const typeColors = { Wood: '#d4edda', Iron: '#cce5ff', Wedge: '#fff3cd' };
+
+    function buildTable() {
+      const tbody = document.getElementById('club-table-body');
+      CLUBS.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${c.name}</strong></td>
+          <td>${c.min}–${c.max} yds</td>
+          <td><span class="badge" style="background:${typeColors[c.type]}">${c.type}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function recommendClub() {
+      const yards = parseInt(document.getElementById('yardage').value);
+      const resultBox = document.getElementById('result');
+
+      if (!yards || yards < 1 || yards > 400) {
+        document.getElementById('yardage').focus();
+        return;
+      }
+
+      // Find best matching club (smallest range that covers the yardage, or closest)
+      let best = null;
+      let bestScore = Infinity;
+
+      for (const club of CLUBS) {
+        if (yards >= club.min && yards <= club.max) {
+          const score = (club.max - club.min); // prefer narrower range
+          if (score < bestScore) { best = club; bestScore = score; }
+        }
+      }
+
+      // If no exact match, find closest club
+      if (!best) {
+        for (const club of CLUBS) {
+          const dist = Math.min(Math.abs(yards - club.min), Math.abs(yards - club.max));
+          if (dist < bestScore) { best = club; bestScore = dist; }
+        }
+      }
+
+      document.getElementById('result-club').textContent = best.name;
+      document.getElementById('result-range').textContent = `Typical range: ${best.min}–${best.max} yards`;
+      document.getElementById('result-tip').textContent = best.tip;
+      resultBox.classList.add('visible');
+    }
+
+    document.getElementById('yardage').addEventListener('keydown', e => {
+      if (e.key === 'Enter') recommendClub();
+    });
+
+    // ── AI Chat ──
+    const chatHistory = [];
+
+    function appendMessage(role, text) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = `msg ${role === 'user' ? 'user' : 'ai'}`;
+      if (role === 'assistant') {
+        div.innerHTML = `<div class="label">Caddy</div>${escapeHtml(text)}`;
+      } else {
+        div.textContent = text;
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function addTypingIndicator() {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'msg ai typing';
+      div.id = 'typing-indicator';
+      div.innerHTML = '<div class="label">Caddy</div>Thinking...';
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+      const el = document.getElementById('typing-indicator');
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      appendMessage('user', text);
+      chatHistory.push({ role: 'user', content: text });
+      addTypingIndicator();
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: chatHistory.slice(-10, -1), // send last 10 msgs for context
+          }),
+        });
+        const data = await res.json();
+        removeTypingIndicator();
+
+        if (data.reply) {
+          appendMessage('assistant', data.reply);
+          chatHistory.push({ role: 'assistant', content: data.reply });
+        } else {
+          appendMessage('assistant', data.error || 'Something went wrong.');
+        }
+      } catch (err) {
+        removeTypingIndicator();
+        appendMessage('assistant', 'Could not reach the server. Is it running?');
+      }
+    }
+
+    function sendSuggestion(chip) {
+      document.getElementById('chat-input').value = chip.textContent;
+      sendMessage();
+    }
+
+    buildTable();
+  </script>
+</body>
+</html>
